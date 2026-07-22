@@ -1,0 +1,38 @@
+rules_version = '2';
+
+service cloud.firestore {
+
+  match /databases/{database}/documents {
+
+    // Colección de invitados:
+    // - Crear (self-registro público, sin login): cualquiera puede
+    //   registrarse desde el link público, siempre que envíe los
+    //   campos mínimos esperados (como si fuera una encuesta).
+    // - Leer, editar o eliminar: solo usuarios autenticados
+    //   (los organizadores que inician sesión con Firebase Auth).
+
+    match /Invitados/{invitadoId} {
+
+      allow create: if request.resource.data.keys().hasAll(
+                        ["nombre", "dni", "estado", "codigoQR"]
+                      )
+                      && request.resource.data.nombre is string
+                      && request.resource.data.nombre.size() > 0
+                      && request.resource.data.dni is string
+                      && request.resource.data.dni.matches("^[0-9]{8}$");
+
+      allow read, update, delete: if request.auth != null;
+
+    }
+
+    // Cualquier otra colección queda bloqueada por defecto.
+
+    match /{document=**} {
+
+      allow read, write: if false;
+
+    }
+
+  }
+
+}
